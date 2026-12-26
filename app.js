@@ -1,7 +1,7 @@
 // The screen of the green reader: after "Read greens" of the Roblox game (Hud/Reader.luau), for a phone held upright in one hand.
 (function (G) {
 'use strict'
-const { sums, ground, camera: C, place, draw, store } = G
+const { sums, ground, camera: C, place, draw, store, sound } = G
 const { sin, cos, atan2, sqrt, hypot, abs, min, max, floor, exp, PI } = Math
 const $ = id => document.getElementById(id), body = document.body
 const WAYS = [{ past: sums.DIES, words: ['Dies', 'Dies'] }, { past: .4572, words: ['18 past', '45 cm'] }, { past: .9144, words: ['36 past', '90 cm'] }, { past: 1.8288, words: ['72 past', '180 cm'] }] // inches past the hole
@@ -120,7 +120,7 @@ function trace() { // the line on the ground
   view.flat('fall', s)
   again()
 }
-function reset() { if (roll) { roll = null; body.classList.remove('rolling'); $('play').setAttribute('aria-label', 'Roll the ball') } }
+function reset() { if (roll) { roll = null; sound.roll(0); sound.sleep(1.5); body.classList.remove('rolling'); $('play').setAttribute('aria-label', 'Roll the ball') } }
 function change() { reset(); solve(false); clearOf() } // ball or flag lie somewhere else
 function setPace(v) {
   stimp = v
@@ -296,6 +296,7 @@ function play() {
   if (!q || q.rough) return
   const p = { x: ball.x, y: land.height(ball.x, ball.z), z: ball.z }
   roll = { b: sim.launch(p, q.aim, q.power, land.surface(p.x, p.z)), acc: 0, t: 0, ...p }
+  sound.tap(C.clamp(q.L / 15, 0, 1))
   body.classList.add('rolling', 'used'); $('play').setAttribute('aria-label', 'Stop')
   again()
 }
@@ -306,6 +307,7 @@ function rolling(dt) {
     r.acc += dt * 240
     while (r.acc >= 1 && !b.done) { r.acc--; sim.step(b) }
     sim.lift(b)
+    sound.roll(b.done ? 0 : hypot(b.vx, b.vz)); if (b.done === 'holed') sound.cup()
     r.x = b.x; r.z = b.z; r.y = max(b.y, land.height(b.x, b.z)) - (b.in ? b.dip : 0)
     if (b.done) r.t = 0
   } else if (b.done === 'holed') {
@@ -574,7 +576,7 @@ function begin_() {
   on('change', () => { $('courses').hidden = false; $('search').value = ''; fillList() }); on('shut', () => { $('courses').hidden = true })
   $('search').addEventListener('input', fillList)
   ;[...$('ways').children].forEach((b, i) => b.addEventListener('click', () => { if (busy) return; pick = i; reset(); if (!lines[i]) solve(false); trace(); words(); if (!isAbove && !own) glide(); clearOf() }))
-  const pace = by => { setPace(C.clamp(rnd(((stimp ?? sums.STIMP) + by) * 2) / 2, 7, 13)); reset(); learn(); solve(false); clearOf() }
+  const pace = by => { setPace(C.clamp(rnd(((stimp ?? sums.STIMP) + by) * 2) / 2, 6, 13)); reset(); learn(); solve(false); clearOf() }
   const units = m => { metric = m; store.words.set('units', m ? 'm' : 'ft'); words(); again() }
   document.addEventListener('pointerdown', () => { body.classList.add('used'); if (!flagMode && !$('find').classList.contains('on')) say('') }, true) // the credit goes at the first touch; it stays in the sheet
   let sy = null // the sheet also follows a flick
@@ -582,7 +584,7 @@ function begin_() {
   $('bar').addEventListener('pointerup', e => { if (sy != null && !busy) { if (e.clientY - sy < -36 && !sheet) open('sheet'); else if (e.clientY - sy > 36 && sheet) open(null) } sy = null })
   addEventListener('resize', layout); document.addEventListener('visibilitychange', () => { last = performance.now(); again() })
   const old = parseFloat(store.words.get('pace'))
-  if (old >= 7 && old <= 13) setPace(old)
+  if (old >= 6 && old <= 13) setPace(old)
   words(); layout()
   place.able().then(yes => { $('find').hidden = !yes })
   const first = () => { cover('Green reader'); store.index(j => { courses = j.courses }).then(j => { courses = j.courses; return fetchCourse(courses.find(c => c.id === 'moffett') || courses[0], 1) }).catch(e => { console.warn(e); cover('No signal', first) }) }
