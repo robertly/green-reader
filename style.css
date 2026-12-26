@@ -121,3 +121,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: 
 #what [aria-checked=true] path { fill: #d8362a; stroke: #d8362a; }
 .moving #what, .sheet #what, .rolling #what { opacity: 0; pointer-events: none; }
 #credit { bottom: calc(var(--bar, 150px) + 80px); }
+button:active { filter: brightness(1.25); }
+#list button:active { background: var(--green); }
+#change { min-width: 104px; min-height: 52px; }
+#small, #say, #credit, #marks { pointer-events: none; } /* words never catch a finger meant for a button */

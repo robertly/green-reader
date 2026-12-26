@@ -567,7 +567,25 @@ function findMe() {
     say(why === 'denied' ? framed ? 'Location is not allowed here. Tap where your ball lies' : 'Location is off for this page. Allow it in Settings, or tap where your ball lies' : 'No location found. Tap where your ball lies', 7)
   })
 }
+// An iPhone drops the click when the finger slips a little, when the keyboard goes away under it or when a list still rolls. Then the button is pressed from here.
+function sureTaps() {
+  let t = null, late = 0, done = 0
+  const button = e => e.target.closest && e.target.closest('button')
+  document.addEventListener('pointerdown', e => { t = e.isPrimary && e.pointerType === 'touch' && button(e) ? { b: button(e), x: e.clientX, y: e.clientY, at: performance.now() } : null }, true)
+  document.addEventListener('pointercancel', () => { t = null }, true)
+  document.addEventListener('pointerup', e => {
+    const q = t; t = null
+    if (!q || hypot(e.clientX - q.x, e.clientY - q.y) > 16 || performance.now() - q.at > 900) return
+    clearTimeout(late)
+    late = setTimeout(() => { if (!q.b.isConnected || q.b.disabled) return; done = 0; q.b.click(); done = performance.now() }, 90)
+  }, true)
+  document.addEventListener('click', e => {
+    if (e.isTrusted && performance.now() - done < 450) { e.preventDefault(); e.stopPropagation(); return } // it came after all
+    clearTimeout(late)
+  }, true)
+}
 function begin_() {
+  sureTaps()
   try { view = draw.make($('view')) } catch (e) { console.error(e) }
   if (!view) return cover('This phone cannot draw the green')
   const on = (id, fn) => $(id).addEventListener('click', fn), v = $('view')
@@ -576,7 +594,7 @@ function begin_() {
   v.addEventListener('wheel', e => { e.preventDefault(); if (busy) return; take(); touched = true; const [p, d] = C.hit(own, W, H, e.clientX, e.clientY, pin.y, 200); C.zoom(own, W, H, p, d, e.clientX, e.clientY, exp(-C.clamp(e.deltaY, -60, 60) * .004), 0, LEAST, farthest()); hold() }, { passive: false })
   v.addEventListener('webglcontextrestored', () => location.reload()); v.addEventListener('webglcontextlost', e => e.preventDefault())
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault(), { passive: false })
-  document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#list')) e.preventDefault() }, { passive: false })
+  document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#list, button, input')) e.preventDefault() }, { passive: false })
   on('hole', () => { if (busy) return; body.classList.add('used'); open(picker ? null : 'picker'); if (picker) fillPicker() })
   on('pull', () => { if (!busy) open(sheet ? null : 'sheet') }); on('grip', () => open(null))
   on('turn', () => { if (!busy) look(!isAbove) }); on('play', () => { if (!busy) play() }); on('find', findMe)
