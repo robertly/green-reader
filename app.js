@@ -438,7 +438,10 @@ function words() {
   const q = lines[pick], [a, b] = answer(q)
   $('aside').textContent = a; $('like').textContent = b
   $('small').innerHTML = ''
+  const away = ball ? hypot(pin.x - ball.x, pin.z - ball.z) : 0
+  if (ball) $('small').append(Object.assign(document.createElement('b'), { textContent: length(away) }))
   $('small').append(a, Object.assign(document.createElement('em'), { textContent: b }))
+  $('real').textContent = ball ? `${length(away)} to the hole, ${rise(pin.y - land.height(ball.x, ball.z), away)}` : ''
   let s = 36
   const box = $('answer'), quick = !!(q && q.quick)
   $('like').classList.toggle('quick', quick); $('warn').hidden = !quick
