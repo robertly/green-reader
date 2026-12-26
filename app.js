@@ -4,7 +4,7 @@
 const { sums, ground, camera: C, place, draw, store } = G
 const { sin, cos, atan2, sqrt, hypot, abs, min, max, floor, exp, PI } = Math
 const $ = id => document.getElementById(id), body = document.body
-const WAYS = [{ past: sums.DIES, words: ['Dies', 'Dies'] }, { past: .4572, words: ['18 in past', '45 cm past'] }, { past: .9144, words: ['36 in past', '90 cm past'] }]
+const WAYS = [{ past: sums.DIES, words: ['Dies', 'Dies'] }, { past: .4572, words: ['18 past', '45 cm'] }, { past: .9144, words: ['36 past', '90 cm'] }, { past: 1.8288, words: ['72 past', '180 cm'] }] // inches past the hole
 const BALL = .032, CUP = .075 // drawn a little larger than life, as in the game
 const IN = 39.3701, FT = 3.28084
 
@@ -83,6 +83,7 @@ function solve(rough) { // while a finger moves the ball: only the chosen speed,
     if (rough && i !== pick) return
     const o = lines[i], g = guess || (o && o.L && o.at ? { aim: o.aim + atan2(pin.z - ball.z, pin.x - ball.x) - atan2(o.pz - o.at.z, o.px - o.at.x), L: o.L } : null)
     const r = solver.solve(ball, w.past, g, rough)
+    if (!r.ok && r.why === 'fast' && r.L) r.ok = r.quick = true // the line all the same, with a warning: over the middle the hole does not take it at this speed
     r.at = ball; r.px = pin.x; r.pz = pin.z; r.rough = rough
     now[i] = r
     if (r.L) guess = { aim: r.aim, L: r.L }
@@ -411,7 +412,7 @@ function upOf(e) {
     if (p && good(p.x, p.z) && (flagMode ? plant : put)(p.x, p.z)) { if (!flagMode) spot = null; if (!own && !isAbove) glide(); change() }
     return
   }
-  if (!T.length && clean && now - f.t < 60 && (how === 'slide' || how === 'round')) { const v = hypot(f.vx, f.vy), k = min(1, 1800 / max(v, 1)); if (v > 60) fling = { vx: f.vx * k, vy: f.vy * k, how } }
+  if (!T.length && clean && now - f.t < 60 && (how === 'slide' || how === 'round')) { const v = hypot(f.vx, f.vy), k = min(1, 1800 / max(v, 1)); if (v > 60) fling = { vx: f.vx * k * (how === 'round' ? .6 : 1), vy: f.vy * k, how } }
   if (T.length === 1) begin(T[0]); else { how = null; if (!fling) clearOf() }
   again()
 }
@@ -437,7 +438,8 @@ function words() {
   $('small').innerHTML = ''
   $('small').append(a, Object.assign(document.createElement('em'), { textContent: b }))
   let s = 36
-  const box = $('answer')
+  const box = $('answer'), quick = !!(q && q.quick)
+  $('like').classList.toggle('quick', quick); $('warn').hidden = !quick
   box.style.fontSize = s + 'px'
   while (s > 30 && box.scrollWidth > box.clientWidth) box.style.fontSize = --s + 'px'
   $('play').classList.toggle('off', !best(pick))

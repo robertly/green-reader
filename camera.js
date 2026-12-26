@@ -51,7 +51,7 @@ function round(c, w, h, p, line, fresh, tx, ty) {
 }
 function go(c, w, h, o, dx, dy) {
   const k = 2.8 / max(300, min(w, h))
-  c.yaw += dx * k
+  c.yaw += dx * k * .5 // sideways half as quick as up and down: a full swipe goes a quarter round
   c.pitch = clamp(c.pitch + dy * k, min(LOW, c.pitch), max(HIGH, c.pitch))
   const l = o.line, g = l ? smooth(max(abs(c.yaw - o.yaw) / .9, abs(c.pitch - o.pitch) / .6)) : 0
   c.fov = o.fov + (WIDE - o.fov) * g
