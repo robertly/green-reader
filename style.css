@@ -125,3 +125,6 @@ button:active { filter: brightness(1.25); }
 #list button:active { background: var(--green); }
 #change { min-width: 104px; min-height: 52px; }
 #small, #say, #credit, #marks { pointer-events: none; } /* words never catch a finger meant for a button */
+#holes .extra { grid-column: span 2; font-size: 16px; }
+#list small { display: block; font-size: 14px; font-weight: 500; color: #a9bcae; }
+#picker { max-height: calc(100% - var(--bar, 150px) - 80px); overflow-y: auto; }

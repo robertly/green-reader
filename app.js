@@ -453,7 +453,7 @@ function words() {
   while (s > 30 && box.scrollWidth > box.clientWidth) box.style.fontSize = --s + 'px'
   $('play').classList.toggle('off', !best(pick))
   WAYS.forEach((w, i) => { const e = $('ways').children[i]; e.textContent = w.words[metric ? 1 : 0]; e.setAttribute('aria-checked', i === pick) })
-  $('holeWord').textContent = 'Hole ' + (hole ? hole.number : 1)
+  $('holeWord').textContent = hole ? title(course, hole.number) : 'Hole 1'
   if (!ball || held && held.moves) return
   const D = hypot(pin.x - ball.x, pin.z - ball.z), ax = (pin.x - ball.x) / D, az = (pin.z - ball.z) / D, g = [0, 0]
   $('facts').textContent = `${length(D)} to the hole, ${rise(pin.y - land.height(ball.x, ball.z), D)}`
@@ -467,27 +467,36 @@ function words() {
   $('feet').classList.toggle('on', !metric); $('metres').classList.toggle('on', metric)
   $('note').textContent = trust(hole) + '. Aim counts from the middle of the hole.'
 }
+const kinds = c => c.holes ? c.holes.map(h => [h.number, h.practice ? 1 : h.unnumbered || c.unnumbered ? 2 : 0]) : c.greens.map(g => [g[0], g[3] || (c.unnumbered ? 2 : 0)])
+function title(c, n) { // a hole, a practice green, or a green the map gives no number
+  const k = kinds(c), me = k.find(q => q[0] === n)
+  if (!me || !me[1]) return 'Hole ' + n
+  const same = k.filter(q => q[1] === me[1]), i = same.indexOf(me) + 1
+  return (me[1] === 1 ? 'Practice' : 'Green') + (same.length > 1 ? ' ' + i : '')
+}
 function fillPicker() {
   $('course').textContent = course.name
-  const have = new Map(course.holes.map(h => [h.number, h])), box = $('holes')
+  const all = kinds(course), have = new Set(all.map(q => q[0])), box = $('holes'), last = max(0, ...all.filter(q => !q[1]).map(q => q[0]), ...course.leftOut.filter(q => q <= 27))
   box.textContent = ''
-  for (let n = 1; n <= max(18, ...have.keys()); n++) {
+  const show = Array.from({ length: last > 18 ? last : last > 9 ? 18 : last ? 9 : 0 }, (_, i) => i + 1).concat(all.filter(q => q[1]).sort((a, b) => b[1] - a[1]).map(q => q[0]))
+  for (const n of show) {
+    const word = title(course, n), extra = !word.startsWith('Hole')
     const b = document.createElement('button')
-    b.textContent = n; b.disabled = !have.has(n); b.className = hole && hole.number === n ? 'on' : ''; b.setAttribute('aria-label', 'Hole ' + n)
+    b.textContent = extra ? word : n; b.disabled = !have.has(n); b.className = (hole && hole.number === n ? 'on' : '') + (extra ? ' extra' : ''); b.setAttribute('aria-label', word)
     b.onclick = () => { open(null); if (n !== hole.number) go(course, n) }
     box.append(b)
   }
-  const no = course.leftOut
+  const no = course.leftOut.filter(n => n <= last)
   $('missing').hidden = !no.length
   $('missing').textContent = `No measured green for hole${no.length > 1 ? 's' : ''} ${no.join(', ')}`
 }
 function fillList() {
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), want = plain($('search').value).split(/\s+/).filter(Boolean), box = $('list')
   box.textContent = ''
-  const found = courses.filter(c => want.every(w => plain(c.name + ' ' + c.id).includes(w))).sort((a, b) => a.name.localeCompare(b.name))
+  const found = courses.filter(c => want.every(w => plain(c.name + ' ' + c.id + ' ' + (c.region || '')).includes(w))).sort((a, b) => a.name.localeCompare(b.name))
   for (const c of found) {
     const b = document.createElement('button')
-    b.textContent = c.name; b.className = course && c.id === course.id ? 'on' : ''
+    b.textContent = c.name; if (c.region) b.append(Object.assign(document.createElement('small'), { textContent: c.region })); b.className = course && c.id === course.id ? 'on' : ''
     b.onclick = () => { $('search').blur(); $('courses').hidden = true; open(null); if (!course || c.id !== course.id) fetchCourse(c, 1) }
     box.append(b)
   }
@@ -509,7 +518,7 @@ async function fetchCourse(c, n, then) {
 async function go(c, n, then) {
   const me = ++run
   busy = true
-  cover('Hole ' + n)
+  cover(title(c, n))
   const h = c.holes.find(q => q.number === n), g = await ground.open(h)
   await new Promise(r => setTimeout(r, 30)) // the word first
   if (me !== run) return
@@ -538,7 +547,7 @@ function found(fix) {
   const q = place.nearest(courses, fix.lat, fix.lon)
   const reach = q && q.hole ? 50 + min(fix.accuracy, 30) : 0
   if (!q || q.d > reach) {
-    const far = q && q.d < 30000 ? `${metric ? q.d < 950 ? rnd(q.d / 10) * 10 + ' m' : one(q.d / 1000) + ' km' : q.d < 900 ? rnd(q.d * 1.09361 / 10) * 10 + ' yards' : one(q.d / 1609.34) + ' miles'} to ${q.course.name}${q.d < 1500 ? ', hole ' + q.hole : ''}` : ''
+    const far = q && q.d < 30000 ? `${metric ? q.d < 950 ? rnd(q.d / 10) * 10 + ' m' : one(q.d / 1000) + ' km' : q.d < 900 ? rnd(q.d * 1.09361 / 10) * 10 + ' yards' : one(q.d / 1609.34) + ' miles'} to ${q.course.name}${q.d < 1500 ? ', ' + title(q.course, q.hole).toLowerCase() : ''}` : ''
     return say('You are not near a green' + (far ? '. ' + far : ''), 7)
   }
   const set = () => {
