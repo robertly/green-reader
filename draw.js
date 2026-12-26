@@ -70,7 +70,7 @@ in vec2 p; uniform vec2 at,size; uniform float r; out vec2 q; void main(){ q=p*(
 const DOT_F = `#version 300 es
 precision highp float; in vec2 q; out vec4 o; uniform float r,kind; uniform vec4 ink;
 void main(){ float d=length(q),a=clamp(r+.5-d,0.,1.);
-  if(kind<.5){ vec3 n=vec3(q/r,sqrt(max(0.,1.-d*d/r/r))); float l=dot(n,normalize(vec3(-.4,.75,.55))); vec2 u=q/r*3.4; float dm=length(fract(u+vec2(floor(u.y)*.5,0.))-.5); float dim=smoothstep(14.,30.,r)*smoothstep(.36,.2,dm)*.07; o=vec4(vec3(.98,.98,.95)*(.66+.36*max(l,0.))-dim,a); }
+  if(kind<.5){ vec3 n=vec3(q/r,sqrt(max(0.,1.-d*d/r/r))); float l=dot(n,normalize(vec3(-.4,.75,.55))); vec2 e=q/r*(1.+.45*d*d/r/r)*2.6; e.y/=.866; e.x+=mod(floor(e.y),2.)*.5; float dm=length((fract(e)-.5)*vec2(1.,.866)); float dim=smoothstep(7.,14.,r)*(smoothstep(.40,.22,dm)*.24-smoothstep(.12,0.,abs(dm-.42))*.03); o=vec4(vec3(.98,.98,.95)*(.66+.36*max(l,0.))-dim,a); }
   else if(kind<1.5) o=vec4(ink.rgb,ink.a*a);
   else o=vec4(ink.rgb,ink.a*smoothstep(r,r*.35,d)); }`
 

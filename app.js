@@ -5,7 +5,8 @@ const { sums, ground, camera: C, place, draw, store, sound } = G
 const { sin, cos, atan2, sqrt, hypot, abs, min, max, floor, exp, PI } = Math
 const $ = id => document.getElementById(id), body = document.body
 const WAYS = [{ past: sums.DIES, words: ['Dies', 'Dies'] }, { past: .4572, words: ['18 past', '45 cm'] }, { past: .9144, words: ['36 past', '90 cm'] }, { past: 1.8288, words: ['72 past', '180 cm'] }] // inches past the hole
-const BALL = .032, CUP = .075 // drawn a little larger than life, as in the game
+const BALL = .0213, CUP = .054 // true sizes
+const across = (b, h) => { const c = max(CUP / metres(h), isAbove || soft < .5 ? 8 : 5), t = BALL / metres(b); return max(min(t, c * .8), soft < .5 ? c * .45 : 4.5) } // the ball on the screen: never larger than the hole, though it lies nearer
 const IN = 39.3701, FT = 3.28084
 
 let courses = [], course = null, hole = null, land = null, pin = null, ball = null // ball { x, z }, pin { x, y, z }: one table, the sums look at it
@@ -180,6 +181,7 @@ function string(name, A) { // one bead for every metre of grid line near the put
     const x = pin.x + ax * seg + ox * row, z = pin.z + az * seg + oz * row, mx = x + ax / 2, mz = z + az / 2
     const on = C.clamp(((mx - ball.x) * tx + (mz - ball.z) * tz) / D2, 0, 1), off = hypot(mx - ball.x - tx * on, mz - ball.z - tz * on)
     if (off > 6 || land.edge(mx, mz) > -.5) continue
+    if (hypot(mx - ball.x, mz - ball.z) < (name === 'beadsUp' ? 1.7 : .6)) continue // the ball is not lost among them
     land.grad(mx, mz, .5, g)
     const s = -(g[0] * ax + g[1] * az), k = C.smooth(C.clamp((abs(s) - .0015) / .0035, 0, 1)) * (1 - C.smooth(C.clamp((off - 4) / 2, 0, 1)))
     if (k > .05) rows.push([off, [x, z, ax, az, y(x, z), y(mx, mz), y(x + ax, z + az), C.clamp(s * 24, -1.5, 1.5), hash(seg, row), k]])
@@ -190,7 +192,7 @@ function string(name, A) { // one bead for every metre of grid line near the put
 let beat = 0
 function paint() {
   const bx = roll ? roll.x : ball.x, bz = roll ? roll.z : ball.z, by = roll ? roll.y : land.height(bx, bz)
-  const b = see(bx, by + BALL, bz), h = see(pin.x, pin.y, pin.z), r = max(BALL / metres(b), isAbove || soft < .5 ? 7.5 : 5)
+  const b = see(bx, by + BALL, bz), h = see(pin.x, pin.y, pin.z), r = across(b, h)
   const list = [], moving = held && held.moves, cr = CUP / metres(h), fade = roll && roll.gone ? 0 : 1, Q = [...draw.CREAM, 1]
   if (spot && spot.ball === ball && !roll) { // as large as the phone says it may be wrong
     const c = see(spot.x, by, spot.z), R = max(20, spot.r / metres(c))
@@ -199,8 +201,8 @@ function paint() {
     list.push({ name: 'spot', ink: [.72, .92, 1, .95], w: [2.5, 2.5, 0] })
   }
   if (soft > .02) list.push({ name: 'fall', flat: true, ink: [.25, .72, 1, .95 * soft] })
-  if (cr > 4) list.push({ name: 'cup', flat: true, ink: [.05, .09, .06, 1] })
-  else list.push({ dot: [h[0], h[1], 6.5], kind: 1, ink: [...draw.CREAM, 1] }, { dot: [h[0], h[1], 5], kind: 1, ink: [.05, .09, .06, 1] })
+  if (cr > 8 || soft > .5 && cr > 3) list.push({ name: 'cup', flat: true, ink: [.05, .09, .06, 1] })
+  else list.push({ dot: [h[0], h[1], 8], kind: 1, ink: [...draw.CREAM, 1] }, { dot: [h[0], h[1], 6.5], kind: 1, ink: [.05, .09, .06, 1] })
   if (soft > .02) list.push({ name: 'pole', ink: [.15, .2, .15, .6 * soft], w: [3, 11, .03], more: 1 }, { name: 'pole', ink: [.98, .97, .92, soft], w: [3, 11, .03] })
   const T = performance.now() / 1000 % 1000, way = atan2(pin.z - ball.z, pin.x - ball.x)
   if (soft < .5) { string('beadsUp', up); list.push({ beads: true, name: 'beadsUp', time: T, low: 0, ink: 1 - soft * 2 }) }
@@ -216,7 +218,7 @@ function paint() {
   }
   const a = own ? cam.yaw : up
   const l = atan2(pin.z - ball.z, pin.x - ball.x)
-  const s0 = see(ball.x, land.height(ball.x, ball.z) + BALL, ball.z), r0 = max(BALL / metres(s0), soft < .5 ? 7.5 : 5)
+  const s0 = see(ball.x, land.height(ball.x, ball.z) + BALL, ball.z), r0 = across(s0, h)
   view.frame({ cam, low: soft, up: [cos(up), sin(up)], line: [cos(l), sin(l)], home: [pin.x, pin.z], open: [s0[0], s0[1], soft < .5 ? 20 : r0 + 3], list })
   // marks of the screen
   const over = b[1] < h[1] && abs(b[0] - h[0]) < (h[1] - b[1]) * 1.2 // the line comes from above: the flag hangs below the hole
