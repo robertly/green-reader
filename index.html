@@ -26,6 +26,7 @@
   <p id="missing" hidden></p>
 </section>
 <p id="credit"></p>
+<div id="what" role="radiogroup" aria-label="What a tap moves"><button id="whatBall" role="radio" aria-checked="true"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="currentColor"/></svg>Ball</button><button id="whatFlag" role="radio" aria-checked="false"><svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M2.5 20.5V2h11l-3 4 3 4h-11"/></svg>Flag</button></div>
 <button id="turn" class="round" aria-label="Behind"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><g id="signBehind"><path d="M11 24 14 5M19 24 16 5" /><path d="M15 9V1.5l5.5 2.3L15 6"/><circle cx="15" cy="21" r="2.6" class="full"/></g><g id="signAbove"><ellipse cx="15" cy="14" rx="12" ry="9.5"/><circle cx="19" cy="10" r="1.8" class="full"/><circle cx="11" cy="17" r="2.6" class="full"/></g></svg><span id="turnWord">Behind</span></button>
 <section id="bar">
   <div id="sheet" inert>
@@ -36,7 +37,6 @@
       <p id="edges"></p>
       <div class="set"><span>Green speed</span><div><button id="less" class="soft" aria-label="Slower">&minus;</button><output id="pace"></output><button id="more" class="soft" aria-label="Faster">+</button></div></div>
       <p id="wet" class="dim">Dew or rain: go 1 lower. Try a practice putt</p>
-      <div class="set"><span>Flag</span><div><button id="move" class="soft wide">Move it</button></div></div>
       <div class="set"><span>Units</span><div><button id="feet" class="soft half">Feet</button><button id="metres" class="soft half">Metres</button></div></div>
       <p id="note"></p>
       <p id="creditToo" class="dim"></p>

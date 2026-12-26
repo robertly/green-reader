@@ -213,7 +213,7 @@ function paint() {
     list.push({ name: 'line', ink: [...draw.DARK, 1], w: [2.2, 4, .02], more: 1, open: true }, { name: 'line', ink: Q, w: [2.2, 4, .02], open: true }) // slim: the straight aim beside it must stay to be seen
   }
   if (fade && b[2] > 0) {
-    if (soft < .5) list.push({ dot: [b[0], b[1], moving ? 26 : 20], kind: 1, ink: [1, 1, 1, moving ? .30 : .20] })
+    if (soft < .5) list.push({ dot: [(flagMode ? h : b)[0], (flagMode ? h : b)[1], moving ? 26 : 20], kind: 1, ink: [1, 1, 1, moving ? .30 : .20] })
     list.push({ dot: [b[0] + r * .15, b[1] + r * (.25 + .55 * soft), r * 1.45], kind: 2, ink: [.02, .07, .03, .6] }, { dot: [b[0], b[1], r], kind: 0, ink: Q })
   }
   const a = own ? cam.yaw : up
@@ -271,6 +271,11 @@ function clearOf() {
   if (hit.length) {
     const left = b.left - 6 - max(...hit.map(p => p[0] + p[2])), high = b.top - 6 - max(...hit.map(p => p[1] + p[2] + dy))
     if (x0 + left > 6 && (abs(left) < abs(high) || y0 + dy + high < t)) dx = left; else dy += high
+  }
+  const w = $('what').getBoundingClientRect(), under = P.filter(p => p[0] - p[2] + dx < w.right + 4 && p[1] + p[2] + dy > w.top - 4)
+  if (!sheet && under.length) {
+    const right = w.right + 6 - min(...under.map(p => p[0] - p[2] + dx)), high = w.top - 6 - max(...under.map(p => p[1] + p[2] + dy)), x1 = max(...P.map(p => p[0] + p[2]))
+    if (x1 + dx + right < W - 6 && !P.some(p => p[0] + p[2] + dx + right > b.left - 4 && p[1] + p[2] + dy > b.top - 4) && (right < abs(high) || y0 + dy + high < t)) dx += right; else dy += high
   }
   if (abs(dx) + abs(dy) > 1) {
     if (!own) own = { ...c, still: true } // still: only moved over, not his own
@@ -357,10 +362,9 @@ function begin(f) {
 function grab(x, y) { // what lies under the finger
   const b = see(ball.x, land.height(ball.x, ball.z) + BALL, ball.z), p = see(pin.x, pin.y, pin.z), e = soft > .5 ? see(pin.x, pin.y + 2.1, pin.z) : [p[0], p[1] - 30, 1]
   const lx = e[0] - p[0], ly = e[1] - p[1], k = C.clamp(((x - p[0]) * lx + (y - p[1]) * ly) / max(lx * lx + ly * ly, 1), 0, 1)
-  let db = b[2] > 0 ? hypot(b[0] - x, b[1] - y) : 1e9, dp = p[2] > 0 && flagMode ? hypot(p[0] + lx * k - x, p[1] + ly * k - y) : 1e9
-  if (flagMode) { dp -= 20; db += 14 } else db -= 8
-  if (min(db, dp) > 32) return null
-  return db <= dp ? { what: 'ball', dx: b[0] - x, dy: b[1] - y } : { what: 'flag', dx: p[0] - x, dy: p[1] - y }
+  let db = b[2] > 0 ? hypot(b[0] - x, b[1] - y) : 1e9, dp = p[2] > 0 ? hypot(p[0] + lx * k - x, p[1] + ly * k - y) : 1e9
+  if ((flagMode ? dp : db) > 44) return null // only what is chosen goes along
+  return !flagMode ? { what: 'ball', dx: b[0] - x, dy: b[1] - y } : { what: 'flag', dx: p[0] - x, dy: p[1] - y }
 }
 function down(e) {
   if (busy || !cam) return
@@ -426,14 +430,12 @@ function open(what) { // 'sheet', 'picker' or nothing
   sheet = what === 'sheet'; picker = what === 'picker'
   body.classList.toggle('sheet', sheet); $('sheet').inert = !sheet; $('pull').setAttribute('aria-expanded', sheet); $('pull').setAttribute('aria-label', sheet ? 'Less' : 'More')
   $('picker').hidden = !picker; $('hole').setAttribute('aria-expanded', picker)
-  if (what && flagMode) setFlag(false)
   layout()
 }
-function setFlag(yes) {
+function setFlag(yes) { // what a tap and a drag move
   flagMode = yes
-  if (yes) { open(null); look(true); say('Drag the flag, or tap where it stands') } else say('')
-  $('hole').classList.toggle('done', yes)
-  words()
+  $('whatBall').setAttribute('aria-checked', !yes); $('whatFlag').setAttribute('aria-checked', yes)
+  again()
 }
 function look(a) { isAbove = a; own = null; orbit = null; fling = null; body.classList.toggle('behind', !a); $('turnWord').textContent = a ? 'Behind' : 'Above'; $('turn').setAttribute('aria-label', a ? 'Behind' : 'Above'); glide(); clearOf() }
 function words() {
@@ -451,7 +453,7 @@ function words() {
   while (s > 30 && box.scrollWidth > box.clientWidth) box.style.fontSize = --s + 'px'
   $('play').classList.toggle('off', !best(pick))
   WAYS.forEach((w, i) => { const e = $('ways').children[i]; e.textContent = w.words[metric ? 1 : 0]; e.setAttribute('aria-checked', i === pick) })
-  $('holeWord').textContent = flagMode ? 'Done' : 'Hole ' + (hole ? hole.number : 1)
+  $('holeWord').textContent = 'Hole ' + (hole ? hole.number : 1)
   if (!ball || held && held.moves) return
   const D = hypot(pin.x - ball.x, pin.z - ball.z), ax = (pin.x - ball.x) / D, az = (pin.z - ball.z) / D, g = [0, 0]
   $('facts').textContent = `${length(D)} to the hole, ${rise(pin.y - land.height(ball.x, ball.z), D)}`
@@ -514,6 +516,7 @@ async function go(c, n, then) {
   course = c; hole = h; land = g
   const m = memory[c.id + n] || {}, p = m.pin || { x: h.flag[0], z: h.flag[1] }
   pin = { x: p.x, z: p.z, y: g.height(p.x, p.z) }
+  setFlag(false)
   reset(); held = null; T.length = 0; own = null; fling = null; ball = null; spot = null; isAbove = true; start = null; cam = null
   body.classList.remove('behind', 'moving'); $('turnWord').textContent = 'Behind'; $('turn').setAttribute('aria-label', 'Behind')
   view.setGreen(g); strung = {}; learn()
@@ -574,16 +577,16 @@ function begin_() {
   v.addEventListener('webglcontextrestored', () => location.reload()); v.addEventListener('webglcontextlost', e => e.preventDefault())
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault(), { passive: false })
   document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#list')) e.preventDefault() }, { passive: false })
-  on('hole', () => { if (busy) return; if (flagMode) return setFlag(false); body.classList.add('used'); open(picker ? null : 'picker'); if (picker) fillPicker() })
+  on('hole', () => { if (busy) return; body.classList.add('used'); open(picker ? null : 'picker'); if (picker) fillPicker() })
   on('pull', () => { if (!busy) open(sheet ? null : 'sheet') }); on('grip', () => open(null))
   on('turn', () => { if (!busy) look(!isAbove) }); on('play', () => { if (!busy) play() }); on('find', findMe)
-  on('move', () => setFlag(true)); on('less', () => pace(-.5)); on('more', () => pace(.5)); on('feet', () => units(false)); on('metres', () => units(true))
+  on('whatBall', () => { if (!busy) { open(null); setFlag(false); say('Tap or drag to place the ball', 2.5) } }); on('whatFlag', () => { if (!busy) { open(null); setFlag(true); say('Tap or drag to place the flag', 2.5) } }); on('less', () => pace(-.5)); on('more', () => pace(.5)); on('feet', () => units(false)); on('metres', () => units(true))
   on('change', () => { $('courses').hidden = false; $('search').value = ''; fillList() }); on('shut', () => { $('courses').hidden = true })
   $('search').addEventListener('input', fillList)
   ;[...$('ways').children].forEach((b, i) => b.addEventListener('click', () => { if (busy) return; pick = i; reset(); if (!lines[i]) solve(false); trace(); words(); if (!isAbove && !own) glide(); clearOf() }))
   const pace = by => { setPace(C.clamp(rnd(((stimp ?? sums.STIMP) + by) * 2) / 2, 6, 13)); reset(); learn(); solve(false); clearOf() }
   const units = m => { metric = m; store.words.set('units', m ? 'm' : 'ft'); words(); again() }
-  document.addEventListener('pointerdown', () => { body.classList.add('used'); if (!flagMode && !$('find').classList.contains('on')) say('') }, true) // the credit goes at the first touch; it stays in the sheet
+  document.addEventListener('pointerdown', () => { body.classList.add('used'); if (!$('find').classList.contains('on')) say('') }, true) // the credit goes at the first touch; it stays in the sheet
   let sy = null // the sheet also follows a flick
   $('bar').addEventListener('pointerdown', e => { sy = e.clientY })
   $('bar').addEventListener('pointerup', e => { if (sy != null && !busy) { if (e.clientY - sy < -36 && !sheet) open('sheet'); else if (e.clientY - sy > 36 && sheet) open(null) } sy = null })
