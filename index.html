@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<title>Green reader</title>
+<meta name="claude:search" content="Reads putts on the measured greens of 105 golf courses, made for a phone held in one hand on the course. Put the ball anywhere on a green and see the line, how far left or right to aim and how hard to hit it, for a ball that dies in the hole or runs 18 or 36 inches past. It can find the green you stand on by the location of the phone, which never leaves the page.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f241a">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="style.css">
+<body class="wait">
+<canvas id="view" aria-label="The green, seen from above or from behind the ball"></canvas>
+<div id="marks" aria-hidden="true">
+  <svg id="flag" width="24" height="32" viewBox="0 0 24 32"><path d="M2 31V2" stroke="#fff8e6" stroke-width="2.5" stroke-linecap="round"/><path d="M3 2.5h17l-4 5 4 5H3z" fill="#d0342a"/></svg>
+  <span id="aim" class="pill"></span>
+</div>
+<header id="top">
+  <button id="find" class="pill" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M17.5 2.5 2.5 8.8l6.6 2.1 2.1 6.6z" fill="currentColor"/></svg>Find me</button>
+  <span id="gap"></span>
+  <span id="north" class="round" role="img" aria-label="North"><i><b>N</b></i></span>
+  <button id="hole" class="pill" aria-expanded="false"><span id="holeWord">Hole 1</span><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M2 2l7 6 7-6"/></svg></button>
+</header>
+<p id="say" class="pill" role="status" hidden></p>
+<p id="small" class="pill" aria-hidden="true"></p>
+<section id="picker" hidden>
+  <div class="row"><h2 id="course"></h2><button id="change" class="soft">Change</button></div>
+  <div id="holes"></div>
+  <p id="missing" hidden></p>
+</section>
+<p id="credit"></p>
+<button id="turn" class="round" aria-label="Behind"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><g id="signBehind"><path d="M11 24 14 5M19 24 16 5" /><path d="M15 9V1.5l5.5 2.3L15 6"/><circle cx="15" cy="21" r="2.6" class="full"/></g><g id="signAbove"><ellipse cx="15" cy="14" rx="12" ry="9.5"/><circle cx="19" cy="10" r="1.8" class="full"/><circle cx="11" cy="17" r="2.6" class="full"/></g></svg><span id="turnWord">Behind</span></button>
+<section id="bar">
+  <div id="sheet" inert>
+    <div class="in">
+      <button id="grip" aria-label="Close"></button>
+      <h2 id="facts"></h2>
+      <p id="slope"></p>
+      <p id="edges"></p>
+      <div class="set"><span>Green speed</span><div><button id="less" class="soft" aria-label="Slower">&minus;</button><output id="pace"></output><button id="more" class="soft" aria-label="Faster">+</button></div></div>
+      <div class="set"><span>Flag</span><div><button id="move" class="soft wide">Move it</button></div></div>
+      <div class="set"><span>Units</span><div><button id="feet" class="soft half">Feet</button><button id="metres" class="soft half">Metres</button></div></div>
+      <p id="note"></p>
+      <p id="creditToo" class="dim"></p>
+    </div>
+  </div>
+  <div id="answer" role="status"><span id="aside"></span> <span id="like"></span></div>
+  <div class="row">
+    <div id="ways" role="radiogroup" aria-label="How far past the hole"><button role="radio"></button><button role="radio"></button><button role="radio"></button></div>
+    <button id="pull" aria-label="More" aria-expanded="false"><svg width="20" height="12" viewBox="0 0 20 12" aria-hidden="true"><path d="M2 10l8-7 8 7"/></svg></button>
+    <button id="play" aria-label="Roll the ball"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path id="playSign" d="M3 2.2 20 12 3 21.8z"/><path id="stopSign" d="M3 4h16v16H3z"/></svg></button>
+  </div>
+</section>
+<section id="courses" hidden>
+  <div class="row"><input id="search" type="search" placeholder="Search courses" aria-label="Search courses" autocomplete="off" autocorrect="off" spellcheck="false"><button id="shut" class="soft">Close</button></div>
+  <div id="list"></div>
+</section>
+<div id="cover"><p id="coverWord">Hole 1</p><button id="again" hidden>Try again</button></div>
+<script src="sums.js"></script>
+<script src="ground.js"></script>
+<script src="camera.js"></script>
+<script src="place.js"></script>
+<script src="draw.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
