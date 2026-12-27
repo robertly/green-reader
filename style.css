@@ -128,3 +128,7 @@ button:active { filter: brightness(1.25); }
 #holes .extra { grid-column: span 2; font-size: 16px; }
 #list small { display: block; font-size: 14px; font-weight: 500; color: #a9bcae; }
 #picker { max-height: calc(100% - var(--bar, 150px) - 80px); overflow-y: auto; }
+#regions { display: flex; gap: 8px; margin: 10px calc(-1 * var(--r)) 0 calc(-1 * var(--l)); padding: 0 var(--r) 0 var(--l); overflow-x: auto; touch-action: pan-x; scrollbar-width: none; flex: none; }
+#regions::-webkit-scrollbar { display: none; }
+#regions button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--green); font-size: 16px; font-weight: 700; touch-action: pan-x; }
+#regions button[aria-checked=true] { background: var(--cream); color: var(--deep); }

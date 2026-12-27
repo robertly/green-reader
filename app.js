@@ -490,10 +490,23 @@ function fillPicker() {
   $('missing').hidden = !no.length
   $('missing').textContent = `No measured green for hole${no.length > 1 ? 's' : ''} ${no.join(', ')}`
 }
+let area = '' // the chosen region of the list
+function fillRegions() {
+  const n = new Map()
+  for (const c of courses) n.set(c.region || 'Top 100', (n.get(c.region || 'Top 100') || 0) + 1)
+  const names = [...n.keys()].filter(r => r !== 'Top 100').sort((a, b) => n.get(b) - n.get(a)).concat('Top 100'), box = $('regions')
+  box.textContent = ''
+  for (const r of ['', ...names]) {
+    const b = document.createElement('button')
+    b.textContent = r || 'All'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', r === area)
+    b.onclick = () => { area = r; for (const q of box.children) q.setAttribute('aria-checked', q === b); fillList(); $('list').scrollTop = 0 }
+    box.append(b)
+  }
+}
 function fillList() {
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), want = plain($('search').value).split(/\s+/).filter(Boolean), box = $('list')
   box.textContent = ''
-  const found = courses.filter(c => want.every(w => plain(c.name + ' ' + c.id + ' ' + (c.region || '')).includes(w))).sort((a, b) => a.name.localeCompare(b.name))
+  const found = courses.filter(c => (!area || want.length || (c.region || 'Top 100') === area) && want.every(w => plain(c.name + ' ' + c.id + ' ' + (c.region || '')).includes(w))).sort((a, b) => a.name.localeCompare(b.name))
   for (const c of found) {
     const b = document.createElement('button')
     b.textContent = c.name; if (c.region) b.append(Object.assign(document.createElement('small'), { textContent: c.region })); b.className = course && c.id === course.id ? 'on' : ''
@@ -603,12 +616,12 @@ function begin_() {
   v.addEventListener('wheel', e => { e.preventDefault(); if (busy) return; take(); touched = true; const [p, d] = C.hit(own, W, H, e.clientX, e.clientY, pin.y, 200); C.zoom(own, W, H, p, d, e.clientX, e.clientY, exp(-C.clamp(e.deltaY, -60, 60) * .004), 0, LEAST, farthest()); hold() }, { passive: false })
   v.addEventListener('webglcontextrestored', () => location.reload()); v.addEventListener('webglcontextlost', e => e.preventDefault())
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault(), { passive: false })
-  document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#list, button, input')) e.preventDefault() }, { passive: false })
+  document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#list, #regions, button, input')) e.preventDefault() }, { passive: false })
   on('hole', () => { if (busy) return; body.classList.add('used'); open(picker ? null : 'picker'); if (picker) fillPicker() })
   on('pull', () => { if (!busy) open(sheet ? null : 'sheet') }); on('grip', () => open(null))
   on('turn', () => { if (!busy) look(!isAbove) }); on('play', () => { if (!busy) play() }); on('find', findMe)
   on('whatBall', () => { if (!busy) { open(null); setFlag(false); say('Tap or drag to place the ball', 2.5) } }); on('whatFlag', () => { if (!busy) { open(null); setFlag(true); say('Tap or drag to place the flag', 2.5) } }); on('less', () => pace(-.5)); on('more', () => pace(.5)); on('feet', () => units(false)); on('metres', () => units(true))
-  on('change', () => { $('courses').hidden = false; $('search').value = ''; fillList() }); on('shut', () => { $('courses').hidden = true })
+  on('change', () => { $('courses').hidden = false; $('search').value = ''; fillRegions(); fillList(); const at = $('list').querySelector('.on'); if (at) at.scrollIntoView({ block: 'center' }) }); on('shut', () => { $('courses').hidden = true })
   $('search').addEventListener('input', fillList)
   ;[...$('ways').children].forEach((b, i) => b.addEventListener('click', () => { if (busy) return; pick = i; reset(); if (!lines[i]) solve(false); trace(); words(); if (!isAbove && !own) glide(); clearOf() }))
   const pace = by => { setPace(C.clamp(rnd(((stimp ?? sums.STIMP) + by) * 2) / 2, 6, 13)); reset(); learn(); solve(false); clearOf() }
